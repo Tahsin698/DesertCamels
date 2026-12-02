@@ -2,7 +2,8 @@
 
 A 2D desert-at-sunset scene built with C++, OpenGL, and FreeGLUT. The scene
 draws layered dunes, a sun and sky, pyramids, cacti, and a camel caravan using
-OpenGL geometry primitives.
+OpenGL geometry primitives. The camels now walk in a continuous loop, with
+animated legs and a gentle body bob.
 
 ## Requirements
 
@@ -21,7 +22,7 @@ If FreeGLUT is installed elsewhere, update the include and library paths in
 2. Select **Terminal → Run Task → Build Desert Camels**, or press
    **Ctrl+Shift+B**.
 3. Select **Terminal → Run Task → Run Desert Camels** to build and open the
-   scene. Press **Esc** to close the window.
+   animated scene. Press **Esc** to close the window.
 
 See [`Figure1_DesertCaravan.png`](Figure1_DesertCaravan.png) for a screenshot
 of the output.

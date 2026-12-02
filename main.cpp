@@ -1,6 +1,7 @@
 
 
 #include <GL/glut.h>
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 
@@ -9,6 +10,7 @@ namespace
 constexpr float worldWidth = 1100.0f;
 constexpr float worldHeight = 720.0f;
 constexpr float pi = 3.14159265358979323846f;
+float animationTime = 0.0f;
 
 struct Color
 {
@@ -158,7 +160,7 @@ void drawLimb(float x1, float y1, float x2, float y2, float x3, float y3, float 
     glLineWidth(1.0f);
 }
 
-void drawCamel(float x, float ground, float scale, const Color &fur)
+void drawCamel(float x, float ground, float scale, const Color &fur, float walkPhase)
 {
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -166,20 +168,26 @@ void drawCamel(float x, float ground, float scale, const Color &fur)
     drawEllipse(x + 59.0f * scale, ground + 3.0f * scale, 70.0f * scale, 8.0f * scale);
     glDisable(GL_BLEND);
 
+    const float bodyBob = std::sin(walkPhase * 2.0f) * 2.5f * scale;
+    glPushMatrix();
+    glTranslatef(0.0f, bodyBob, 0.0f);
+
     const Color legs = {fur.r * 0.8f, fur.g * 0.8f, fur.b * 0.8f};
     const float legWidth = 9.0f * scale;
+    const float stride = std::sin(walkPhase) * 14.0f;
+    const float lift = std::max(0.0f, std::cos(walkPhase)) * 12.0f;
     drawLimb(x + 28.0f * scale, ground + 66.0f * scale,
-             x + 23.0f * scale, ground + 30.0f * scale,
-             x + 18.0f * scale, ground + 2.0f * scale, legWidth, legs);
+             x + (23.0f + stride * 0.5f) * scale, ground + (30.0f + lift * 0.5f) * scale,
+             x + (18.0f + stride) * scale, ground + (2.0f + lift) * scale, legWidth, legs);
     drawLimb(x + 49.0f * scale, ground + 64.0f * scale,
-             x + 44.0f * scale, ground + 31.0f * scale,
-             x + 48.0f * scale, ground + 2.0f * scale, legWidth, legs);
+             x + (44.0f - stride * 0.5f) * scale, ground + (31.0f + lift * 0.5f) * scale,
+             x + (48.0f - stride) * scale, ground + (2.0f + lift) * scale, legWidth, legs);
     drawLimb(x + 84.0f * scale, ground + 66.0f * scale,
-             x + 89.0f * scale, ground + 30.0f * scale,
-             x + 95.0f * scale, ground + 2.0f * scale, legWidth, legs);
+             x + (89.0f - stride * 0.5f) * scale, ground + (30.0f + lift * 0.5f) * scale,
+             x + (95.0f - stride) * scale, ground + (2.0f + lift) * scale, legWidth, legs);
     drawLimb(x + 101.0f * scale, ground + 64.0f * scale,
-             x + 106.0f * scale, ground + 32.0f * scale,
-             x + 102.0f * scale, ground + 2.0f * scale, legWidth, legs);
+             x + (106.0f + stride * 0.5f) * scale, ground + (32.0f + lift * 0.5f) * scale,
+             x + (102.0f + stride) * scale, ground + (2.0f + lift) * scale, legWidth, legs);
 
     setColor(fur);
     drawEllipse(x + 62.0f * scale, ground + 82.0f * scale, 61.0f * scale, 30.0f * scale);
@@ -228,6 +236,7 @@ void drawCamel(float x, float ground, float scale, const Color &fur)
     glVertex2f(x - 5.0f * scale, ground + 82.0f * scale);
     glEnd();
     glLineWidth(1.0f);
+    glPopMatrix();
 }
 
 void drawText(float x, float y, const char *text)
@@ -242,6 +251,7 @@ void drawText(float x, float y, const char *text)
 
 void display()
 {
+    animationTime = static_cast<float>(glutGet(GLUT_ELAPSED_TIME)) / 1000.0f;
     glClear(GL_COLOR_BUFFER_BIT);
     drawSky();
 
@@ -256,14 +266,30 @@ void display()
 
     const Color camelFur = {0.28f, 0.15f, 0.12f};
     const Color distantFur = {0.38f, 0.19f, 0.14f};
-    drawCamel(285.0f, duneHeight(285.0f, 65.0f, 34.0f, -0.7f), 0.64f, distantFur);
-    drawCamel(620.0f, duneHeight(620.0f, 65.0f, 34.0f, -0.7f), 1.12f, camelFur);
-    drawCamel(825.0f, duneHeight(825.0f, 65.0f, 34.0f, -0.7f), 0.78f, distantFur);
+    const float caravanSpeed = 34.0f;
+    const float camelPositions[] = {
+        std::fmod(285.0f + 70.0f + animationTime * caravanSpeed, worldWidth + 220.0f) - 70.0f,
+        std::fmod(620.0f + 70.0f + animationTime * caravanSpeed, worldWidth + 220.0f) - 70.0f,
+        std::fmod(825.0f + 70.0f + animationTime * caravanSpeed, worldWidth + 220.0f) - 70.0f,
+    };
+    const float gaitSpeed = 7.0f;
+    drawCamel(camelPositions[0], duneHeight(camelPositions[0], 65.0f, 34.0f, -0.7f),
+              0.64f, distantFur, animationTime * gaitSpeed);
+    drawCamel(camelPositions[1], duneHeight(camelPositions[1], 65.0f, 34.0f, -0.7f),
+              1.12f, camelFur, animationTime * gaitSpeed + 1.2f);
+    drawCamel(camelPositions[2], duneHeight(camelPositions[2], 65.0f, 34.0f, -0.7f),
+              0.78f, distantFur, animationTime * gaitSpeed + 2.4f);
 
     drawText(36.0f, 675.0f, "DESERT CARAVAN");
     drawText(38.0f, 649.0f, "A quiet evening beneath the Sahara sun");
 
     glutSwapBuffers();
+}
+
+void update(int)
+{
+    glutPostRedisplay();
+    glutTimerFunc(16, update, 0);
 }
 
 void reshape(int width, int height)
@@ -297,6 +323,7 @@ int main(int argc, char **argv)
     glutDisplayFunc(display);
     glutReshapeFunc(reshape);
     glutKeyboardFunc(keyboard);
+    glutTimerFunc(0, update, 0);
     glutMainLoop();
     return 0;
 }
